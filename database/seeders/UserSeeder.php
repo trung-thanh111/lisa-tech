@@ -2,9 +2,10 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
 use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
@@ -13,6 +14,34 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
-        User::factory()->count(100000)->create();
+        $catalogue = DB::table('user_catalogues')->where('name', 'Administrator')->first();
+        if (!$catalogue) {
+            $catalogueId = DB::table('user_catalogues')->insertGetId([
+                'name' => 'Administrator',
+                'description' => 'Administrator account group',
+                'publish' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } else {
+            $catalogueId = $catalogue->id;
+        }
+
+        $admin = User::firstOrNew(['email' => 'admin@gmail.com']);
+        if (!$admin->exists) {
+            $admin->fill([
+                'name' => 'Administrator',
+                'password' => Hash::make('admin@gmail.com'),
+                'user_catalogue_id' => $catalogueId,
+                'publish' => 1,
+            ])->save();
+        } else {
+            $admin->forceFill([
+                'name' => 'Administrator',
+                'password' => Hash::make('admin@gmail.com'),
+                'user_catalogue_id' => $admin->user_catalogue_id ?: $catalogueId,
+                'publish' => 1,
+            ])->save();
+        }
     }
 }

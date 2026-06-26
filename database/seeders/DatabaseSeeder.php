@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             SystemSeeder::class,
             MenuSeeder::class,
             HomepageSeeder::class,
+            KaraokeWidgetSeeder::class,
         ]);
     }
 }

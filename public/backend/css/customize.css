@@ -763,7 +763,7 @@ input[type=checkbox]{
 }
 .ajax-search-combo,
 .ajax-search-pd-gift,
-.ajax-search-result,.ajax-search-pd{
+.ajax-search-pd{
     position: absolute;
     top:100%;
     left:0;
@@ -771,6 +771,17 @@ input[type=checkbox]{
     box-shadow: 0 3px 6px 0 rgb(33 33 33 / 10%);
     z-index: 100;
     width:100%;
+}
+.ajax-search-result{
+    position: absolute;
+    top:100%;
+    left:0;
+    background:#fff;
+    box-shadow: 0 3px 6px 0 rgb(33 33 33 / 10%);
+    z-index: 2060;
+    width:100%;
+    max-height: 300px;
+    overflow-y: auto;
 }
 .ajax-search-combo button,
 .ajax-search-pd-gift .ajax-pd-gift,

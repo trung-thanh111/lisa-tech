@@ -9,7 +9,6 @@ use App\Services\V1\Core\SlideService;
 use App\Enums\SlideEnum;
 use App\Services\V1\Core\WidgetService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use App\Support\LegacyFrontend;
 use App\Models\Introduce;
 use Jenssegers\Agent\Facades\Agent;
@@ -29,7 +28,7 @@ class HomeController extends FrontendController
         $this->slideService = $slideService;
         $this->systemRepository = $systemRepository;
         $this->widgetService = $widgetService;
-        
+
         parent::__construct(
             $systemRepository,
         );
@@ -42,7 +41,7 @@ class HomeController extends FrontendController
 
 
         $slides = $this->slideService->getSlide(
-            [SlideEnum::MAIN, 'index-slide', 'home-banner', SlideEnum::TECHSTAFF, SlideEnum::PARTNER],
+            [SlideEnum::MAIN, 'index-slide', 'home-banner', SlideEnum::TECHSTAFF, SlideEnum::PARTNER, 'hero-slider'],
             $this->language
         );
 
@@ -72,9 +71,6 @@ class HomeController extends FrontendController
             ['keyword' => 'ship'],
         ], $this->language);
 
-        // Get hero sidebar menu items
-        $heroSidebar = $this->getHeroSidebarMenus();
-
         $system = $this->system;
         $introduce = convert_array(Introduce::where('language_id', $this->language)->get(), 'keyword', 'content');
         $seo = [
@@ -94,18 +90,17 @@ class HomeController extends FrontendController
             'system',
             'schema',
             'widgets',
-            'heroSidebar',
             'introduce',
         ) + $legacy);
     }
 
     /**
-         * @param array $seo
-         * @return string
-         */
-        public function schema(array $seo = []): string
-        {
-            $schema = "<script type='application/ld+json'>
+     * @param array $seo
+     * @return string
+     */
+    public function schema(array $seo = []): string
+    {
+        $schema = "<script type='application/ld+json'>
                 {
                     \"@context\": \"https://schema.org\",
                     \"@type\": \"WebSite\",
@@ -127,32 +122,7 @@ class HomeController extends FrontendController
                 }
             </script>";
 
-            return $schema;
-        }
-
-    private function getHeroSidebarMenus()
-    {
-        try {
-            return DB::table('menus as m')
-                ->join('menu_catalogues as mc', 'm.menu_catalogue_id', '=', 'mc.id')
-                ->join('menu_language as ml', 'm.id', '=', 'ml.menu_id')
-                ->where('mc.keyword', 'hero-sidebar')
-                ->where('m.parent_id', 0)
-                ->where('m.publish', 2)
-                ->where('m.deleted_at', null)
-                ->where('ml.language_id', $this->language)
-                ->orderBy('m.order', 'DESC')
-                ->select(
-                    'm.id',
-                    'm.icon',
-                    'm.parent_id',
-                    'ml.name',
-                    'ml.canonical'
-                )
-                ->get();
-        } catch (\Throwable $e) {
-            return collect();
-        }
+        return $schema;
     }
 
     private function config()
@@ -165,7 +135,4 @@ class HomeController extends FrontendController
             'js' => []
         ];
     }
-
-
-
 }

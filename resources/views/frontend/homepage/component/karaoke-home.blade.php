@@ -1,10 +1,10 @@
 <section class="industrial-hero-banner">
-    <div class="hero-background" style="background-image: url('{{ $widgets['hero-content']->album[0] ?? '' }}');">
+    <div class="hero-background"
+        style="background-image: url('{{ $slides['hero-slider']['item'][0]['image'] ?? '' }}');">
     </div>
 
     <div class="container">
         <div class="hero-content-wrapper">
-
             <div class="hero-text-area">
                 @if (isset($widgets['hero-content']) && $widgets['hero-content']->object)
                     @php
@@ -57,20 +57,35 @@
             </div>
 
             <div class="hero-image-area">
-                @if (isset($widgets['hero-content']) && !empty($widgets['hero-content']->album))
-                    <img src="{{ $widgets['hero-content']->album[0] ?? '' }}" alt="Thiết bị công nghiệp"
+                @if (isset($widgets['hero-center']) &&
+                        !empty($widgets['hero-center']->album) &&
+                        isset($widgets['hero-center']->album[0]['image']))
+                    <img src="{{ $widgets['hero-center']->album[0]['image'] }}" alt="Giải pháp karaoke"
                         class="products-img">
                 @endif
             </div>
 
-            @if (isset($heroSidebar) && count($heroSidebar) > 0)
+            @if (isset($widgets['hero-sidebar']) && !empty($widgets['hero-sidebar']->album))
                 <div class="hero-category-card">
-                    <h3 class="card-title">Tìm nhanh danh mục</h3>
+                    <h3 class="card-title">{{ $widgets['hero-sidebar']->name ?? 'Tìm nhanh danh mục' }}</h3>
                     <ul class="category-list">
-                        @foreach ($heroSidebar as $menu)
-                            <li><a href="{{ $menu->canonical ?? '#' }}"><i
-                                        class="{{ $menu->icon ?? 'fa fa-folder' }}"></i>
-                                    {{ $menu->name ?? '' }}</a></li>
+                        @foreach ($widgets['hero-sidebar']->album as $menu)
+                            <li>
+                                <a href="{{ $menu['canonical'] ?? '#' }}">
+                                    @if (!empty($menu['icon']) && strpos($menu['icon'], 'fa-') === 0)
+                                        <i class="{{ $menu['icon'] }}"></i>
+                                    @else
+                                        <svg class="category-icon-default" width="18" height="18"
+                                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                            stroke-linecap="round" stroke-linejoin="round">
+                                            <path
+                                                d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z">
+                                            </path>
+                                        </svg>
+                                    @endif
+                                    {{ $menu['name'] ?? '' }}
+                                </a>
+                            </li>
                         @endforeach
                     </ul>
                     <a href="#" class="btn btn-full-blue">Xem tất cả danh mục</a>
@@ -82,22 +97,18 @@
 </section>
 
 <!-- Slider Section -->
-@if (isset($slides) && count($slides) > 0)
+@if (isset($slides['hero-slider']['item']) && count($slides['hero-slider']['item']) > 0)
     <section class="hero-slider">
         <div class="slider-container">
             <div class="slider-wrapper">
-                @foreach ($slides as $slide)
-                    <div class="slide" style="background-image: url('{{ $slide->background_image ?? '' }}');">
+                @foreach ($slides['hero-slider']['item'] as $slide)
+                    <div class="slide" style="background-image: url('{{ $slide['image'] ?? '' }}');">
                         <div class="slide-content">
-                            <h3>{{ $slide->title ?? '' }}</h3>
-                            <p>{{ $slide->description ?? '' }}</p>
+                            <h3>{{ $slide['name'] ?? '' }}</h3>
+                            <p>{{ $slide['description'] ?? '' }}</p>
                         </div>
                     </div>
                 @endforeach
-            </div>
-            <div class="slider-nav">
-                <button class="slider-prev">&larr;</button>
-                <button class="slider-next">&rarr;</button>
             </div>
             <div class="slider-pagination"></div>
         </div>
@@ -109,7 +120,10 @@
         @if (isset($widgets['customer-types']) && $widgets['customer-types']->object)
             @foreach ($widgets['customer-types']->object as $index => $customerType)
                 @php
-                    $link = json_decode($customerType->album ?? '{}', true);
+                    $link = is_array($customerType->album ?? [])
+                        ? $customerType->album[0] ?? []
+                        : (json_decode($customerType->album ?? '{}', true) ?:
+                        []);
                     $isActive = $index === 1;
                     $ctLang = $customerType->languages->first();
                     $customerTypeName = $ctLang->name ?? '';
@@ -150,17 +164,21 @@
         </div>
 
         <div class="product-category__grid">
-            @if (isset($widgets['product-categories']) && $widgets['product-categories']->object)
-                @foreach ($widgets['product-categories']->object as $productCat)
+            @php
+                $productCatWidget = $widgets['product-categories'] ?? null;
+                $widgetAlbum = $productCatWidget && is_array($productCatWidget->album ?? []) ? $productCatWidget->album : [];
+                $defaultIcon = $widgetAlbum['icon'] ?? 'frontend/resources/img/icon-default.svg';
+                $defaultProduct = $widgetAlbum['product'] ?? 'frontend/resources/img/product-default.png';
+            @endphp
+
+            @if ($productCatWidget && $productCatWidget->object)
+                @foreach ($productCatWidget->object as $productCat)
                     @php
-                        $catImages = json_decode($productCat->album ?? '{}', true);
-                        $icon = $catImages['icon'] ?? 'images/icon-default.png';
-                        $productImage = $catImages['product'] ?? 'images/product-default.png';
                         $pcLang = $productCat->languages->first();
                     @endphp
                     <a href="{{ $pcLang->canonical ?? '#' }}" class="product-category__card">
                         <div class="product-category__icon">
-                            <img src="{{ asset($icon) }}" alt="{{ $pcLang->name ?? '' }}">
+                            <img src="{{ asset($defaultIcon) }}" alt="{{ $pcLang->name ?? '' }}">
                         </div>
 
                         <h3>
@@ -172,7 +190,7 @@
                         </p>
 
                         <div class="product-category__image">
-                            <img src="{{ asset($productImage) }}" alt="">
+                            <img src="{{ asset($defaultProduct) }}" alt="">
                         </div>
                     </a>
                 @endforeach
@@ -190,7 +208,20 @@
         </div>
 
         <div class="solutions-grid">
-            @if (isset($widgets['solutions']) && $widgets['solutions']->object)
+            @if (isset($widgets['solutions']) && !empty($widgets['solutions']->album))
+                @foreach ($widgets['solutions']->album as $solution)
+                    <a href="#" class="solution-card">
+                        @if (!empty($solution['image']))
+                            <img src="{{ $solution['image'] }}" alt="{{ $solution['name'] ?? '' }}" class="icon">
+                        @else
+                            <div class="icon-placeholder">
+                                <i class="fa {{ $solution['icon'] ?? 'fa-star' }}"></i>
+                            </div>
+                        @endif
+                        <h3 class="name">{{ $solution['name'] ?? '' }}</h3>
+                    </a>
+                @endforeach
+            @elseif (isset($widgets['solutions']) && $widgets['solutions']->object)
                 @foreach ($widgets['solutions']->object as $solution)
                     @php $sLang = $solution->languages->first(); @endphp
                     <a href="#" class="solution-card">
@@ -248,7 +279,14 @@
     <div class="uk-container uk-container-center">
         <h2 class="section-title">{{ $widgets['services']->name ?? 'Dịch Vụ & Tư Vấn' }}</h2>
         <div class="services-grid">
-            @if (isset($widgets['services']) && $widgets['services']->object)
+            @if (isset($widgets['services']) && !empty($widgets['services']->album))
+                @foreach ($widgets['services']->album as $service)
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa {{ $service['icon'] ?? 'fa-cog' }}"></i></div>
+                        <div class="service-text">{!! nl2br($service['name'] ?? '') !!}</div>
+                    </div>
+                @endforeach
+            @elseif (isset($widgets['services']) && $widgets['services']->object)
                 @foreach ($widgets['services']->object as $service)
                     @php $sLang = $service->languages->first(); @endphp
                     <div class="service-card">
@@ -320,7 +358,14 @@
     <div class="uk-container uk-container-center">
         <h2 class="section-title">{{ $widgets['why-lisatech']->name ?? 'Vì Sao Chọn Lisatech?' }}</h2>
         <div class="why-grid">
-            @if (isset($widgets['why-lisatech']) && $widgets['why-lisatech']->object)
+            @if (isset($widgets['why-lisatech']) && !empty($widgets['why-lisatech']->album))
+                @foreach ($widgets['why-lisatech']->album as $reason)
+                    <div class="why-item">
+                        <i class="fa {{ $reason['icon'] ?? 'fa-star' }}"></i>
+                        <p>{!! nl2br($reason['name'] ?? '') !!}</p>
+                    </div>
+                @endforeach
+            @elseif (isset($widgets['why-lisatech']) && $widgets['why-lisatech']->object)
                 @foreach ($widgets['why-lisatech']->object as $reason)
                     @php $rLang = $reason->languages->first(); @endphp
                     <div class="why-item">
