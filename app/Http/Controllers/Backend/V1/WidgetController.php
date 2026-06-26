@@ -4,16 +4,13 @@ namespace App\Http\Controllers\Backend\V1;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-
 use App\Services\V1\Core\WidgetService;
 use App\Repositories\Core\WidgetRepository;
 use App\Repositories\Core\LanguageRepository;
-
 use App\Http\Requests\Widget\StoreWidgetRequest;
 use App\Http\Requests\Widget\UpdateWidgetRequest;
-
 use App\Models\Language;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class WidgetController extends Controller
 {
@@ -78,16 +75,26 @@ class WidgetController extends Controller
         return redirect()->route('widget.index')->with('error', 'Thêm mới bản ghi không thành công. Hãy thử lại');
     }
 
-    private function menuItemAgrument(array $whereIn = [])
+    private function menuItemAgrument(array $whereIn = [], string $model = '')
     {
         $language = $this->language;
+        $languageTable = Str::lower(Str::snake($model)) . '_language';
         return [
             'condition' => [],
             'flag' => true,
             'relation' => [
-                'languages' => function ($query) use ($language) {
-                    $query->where('language_id',  $language)
-                        ->select('language_id', 'name', 'canonical', 'description', 'meta_title', 'meta_keyword', 'meta_description', 'content');
+                'languages' => function ($query) use ($language, $languageTable) {
+                    $query->where($languageTable . '.language_id',  $language)
+                        ->select(
+                            'languages.id as language_id',
+                            $languageTable . '.name',
+                            $languageTable . '.canonical',
+                            $languageTable . '.description',
+                            $languageTable . '.meta_title',
+                            $languageTable . '.meta_keyword',
+                            $languageTable . '.meta_description',
+                            $languageTable . '.content'
+                        );
                 }
             ],
             'orderBy' => ['id', 'desc'],
@@ -109,7 +116,7 @@ class WidgetController extends Controller
 
         if ($widget->model_id != null) {
             $widgetItem = convertArrayByKey($modelClass->findByCondition(
-                ...array_values($this->menuItemAgrument($widget->model_id))
+                ...array_values($this->menuItemAgrument($widget->model_id, $widget->model))
             ), ['id', 'name.languages', 'image']);
         }
 

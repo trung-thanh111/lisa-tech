@@ -348,6 +348,7 @@ class WidgetService extends BaseService
         if (empty($modelIds)) {
             $result = [];
             foreach ($widgets as $widget) {
+                $widget->object = collect();
                 $result[$widget->keyword] = $widget;
             }
             return $result;
@@ -432,14 +433,14 @@ class WidgetService extends BaseService
 
         return collect($results)->map(function ($item) {
             // Convert to object with proper structure
-            $item->languages = (object) [
+            $item->languages = collect([(object) [
                 'name' => $item->language_name,
                 'canonical' => $item->canonical,
                 'meta_title' => $item->meta_title,
                 'meta_description' => $item->meta_description,
                 'description' => $item->language_description,
                 'content' => $item->content
-            ];
+            ]]);
             unset(
                 $item->language_name,
                 $item->canonical,
@@ -494,12 +495,12 @@ class WidgetService extends BaseService
         ", [$language]);
 
         $children = collect($results)->map(function ($item) {
-            $item->languages = (object) [
+            $item->languages = collect([(object) [
                 'name' => $item->language_name,
                 'canonical' => $item->canonical,
                 'meta_title' => $item->meta_title,
                 'meta_description' => $item->meta_description
-            ];
+            ]]);
             unset($item->language_name, $item->canonical, $item->meta_title, $item->meta_description);
             return $item;
         });
