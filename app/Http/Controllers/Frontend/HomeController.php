@@ -9,6 +9,7 @@ use App\Services\V1\Core\SlideService;
 use App\Enums\SlideEnum;
 use App\Services\V1\Core\WidgetService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Support\LegacyFrontend;
 use App\Models\Introduce;
 use Jenssegers\Agent\Facades\Agent;
@@ -46,6 +47,16 @@ class HomeController extends FrontendController
         );
 
         $widgets = $this->widgetService->getWidget([
+            ['keyword' => 'hero-content', 'object' => true],
+            ['keyword' => 'hero-center', 'object' => true],
+            ['keyword' => 'hero-sidebar', 'children' => true],
+            ['keyword' => 'customer-types', 'object' => true],
+            ['keyword' => 'product-categories', 'object' => true],
+            ['keyword' => 'solutions', 'object' => true],
+            ['keyword' => 'featured-products', 'object' => true],
+            ['keyword' => 'services', 'object' => true],
+            ['keyword' => 'why-lisatech', 'object' => true],
+            ['keyword' => 'news', 'object' => true],
             ['keyword' => 'home-designs-1', 'object' => true, 'limit' => 30],
             ['keyword' => 'home-designs-2', 'object' => true, 'limit' => 30],
             ['keyword' => 'home-news-1', 'object' => true, 'limit' => 30],
@@ -57,11 +68,12 @@ class HomeController extends FrontendController
             ['keyword' => 'p-hl'],
             ['keyword' => 'category', 'children' => true],
             ['keyword' => 'feedback', 'object' => true],
-            ['keyword' => 'news', 'object' => true],
             ['keyword' => 'value', 'object' => true],
             ['keyword' => 'ship'],
         ], $this->language);
 
+        // Get hero sidebar menu items
+        $heroSidebar = $this->getHeroSidebarMenus();
 
         $system = $this->system;
         $introduce = convert_array(Introduce::where('language_id', $this->language)->get(), 'keyword', 'content');
@@ -82,6 +94,7 @@ class HomeController extends FrontendController
             'system',
             'schema',
             'widgets',
+            'heroSidebar',
             'introduce',
         ) + $legacy);
     }
@@ -116,6 +129,31 @@ class HomeController extends FrontendController
 
             return $schema;
         }
+
+    private function getHeroSidebarMenus()
+    {
+        try {
+            return DB::table('menus as m')
+                ->join('menu_catalogues as mc', 'm.menu_catalogue_id', '=', 'mc.id')
+                ->join('menu_language as ml', 'm.id', '=', 'ml.menu_id')
+                ->where('mc.keyword', 'hero-sidebar')
+                ->where('m.parent_id', 0)
+                ->where('m.publish', 2)
+                ->where('m.deleted_at', null)
+                ->where('ml.language_id', $this->language)
+                ->orderBy('m.order', 'DESC')
+                ->select(
+                    'm.id',
+                    'm.icon',
+                    'm.parent_id',
+                    'ml.name',
+                    'ml.canonical'
+                )
+                ->get();
+        } catch (\Throwable $e) {
+            return collect();
+        }
+    }
 
     private function config()
     {

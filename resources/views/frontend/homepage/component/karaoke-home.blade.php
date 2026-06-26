@@ -1,477 +1,390 @@
-@php
-    $languageId = $config['language'] ?? 1;
-    $hero = $slides[\App\Enums\SlideEnum::MAIN] ?? ($slides['index-slide'] ?? []);
-    $heroItems = $hero['item'] ?? [];
-    $heroSettings = $hero['setting'] ?? [];
-    $heroStats = !empty($heroSettings['stats']) ? $heroSettings['stats'] : [
-        ['value' => '10+', 'label' => 'Năm kinh nghiệm'],
-        ['value' => '34+', 'label' => 'Tỉnh thành'],
-        ['value' => '10+', 'label' => 'Quốc gia'],
-        ['value' => '500+', 'label' => 'Dự án hoàn thành'],
-    ];
-    $heroActions = !empty($heroSettings['actions']) ? $heroSettings['actions'] : [
-        ['label' => 'Nhận báo giá miễn phí', 'url' => '#'],
-        ['label' => 'Xem các mẫu phòng', 'url' => '#'],
-    ];
-    $introTitle = $introduce['block_1_company'] ?? '';
-    $introSubtitle = $introduce['block_1_en'] ?? '';
-    $introDescription = $introduce['block_1_description'] ?? '';
-    $introImages = array_values(array_filter([
-        $introduce['block_3_image_1'] ?? '',
-        $introduce['block_3_image_2'] ?? '',
-    ]));
-    $introFeatures = collect([
-        ['title' => $introduce['block_9_block_1_title'] ?? '', 'icon' => 'fa fa-trophy'],
-        ['title' => $introduce['block_9_block_2_title'] ?? '', 'icon' => 'fa fa-cogs'],
-        ['title' => $introduce['block_9_block_3_title'] ?? '', 'icon' => 'fa fa-pencil-square-o'],
-        ['title' => $introduce['block_9_block_4_title'] ?? '', 'icon' => 'fa fa-line-chart'],
-    ])->filter(fn($item) => !empty($item['title']));
-    $introServices = collect([
-        ['title' => $introduce['block_8_block_1_title'] ?? '', 'icon' => 'frontend/resources/img/project/service-icon-1.png'],
-        ['title' => $introduce['block_8_block_2_title'] ?? '', 'icon' => 'frontend/resources/img/project/service-icon-2.png'],
-        ['title' => $introduce['block_8_block_3_title'] ?? '', 'icon' => 'frontend/resources/img/project/service-icon-3.png'],
-        ['title' => $introduce['block_8_block_4_title'] ?? '', 'icon' => 'frontend/resources/img/project/service-icon-4.png'],
-    ])->filter(fn($item) => !empty($item['title']));
-    $introButtonLabel = $introduce['block_1_button_label'] ?? '';
-    $introButtonLink = $introduce['block_1_button_link'] ?? '#';
-    $constructionWidget = $widgets['karaoke-construction'] ?? null;
-    $constructionBg = $constructionWidget->album[0] ?? '';
-    $constructionCards = collect($constructionWidget->object ?? []);
-    $productWidget = $widgets['featured-products'] ?? null;
-    $productCardLabel = $productWidget->description[$languageId] ?? ($productWidget->description['1'] ?? '');
-    $productActionLabel = $productWidget->short_code ?? '';
-    $productActionUrl = $productWidget->note ?? '#';
-    $productCards = collect($productWidget->object ?? []);
-    $designsWidget = $widgets['home-designs'] ?? null;
-    $designsData = $designsWidget
-        ? $designsWidget->description[$languageId] ?? ($designsWidget->description['1'] ?? [])
-        : [];
-    $designObjects = collect($designsWidget->object ?? []);
-    $newsWidget = $widgets['home-news'] ?? null;
-    $newsData = $newsWidget ? $newsWidget->description[$languageId] ?? ($newsWidget->description['1'] ?? []) : [];
-    $newsObjects = collect($newsWidget->object ?? [])->keyBy('id');
-    $languageOf = static function ($object) {
-        $languages = $object->languages ?? null;
-        return $languages instanceof \Illuminate\Support\Collection ? $languages->first() : $languages;
-    };
-    $objectName = static fn($object) => $languageOf($object)->name ?? ($object->name ?? '');
-    $objectDescription = static fn($object) => $languageOf($object)->description ?? ($object->description ?? '');
-    $objectUrl = static fn($object) => !empty($languageOf($object)->canonical ?? null)
-        ? rewrite_url($languageOf($object)->canonical)
-        : '#';
-    $imageFallbacks = [
-        '/uploads/images/thiet-ke/thiet-ke-phong-khach-01.jpg',
-        '/uploads/images/thiet-ke/thiet-ke-phong-hop-01.jpg',
-        '/uploads/images/thiet-ke/thiet-ke-phong-giam-doc-01.jpg',
-        '/uploads/images/thiet-ke/thiet-ke-nha-hang-01.jpg',
-    ];
-    $imageUrl = static function ($path, $index = 0) use ($imageFallbacks) {
-        $path = $path ?: '';
-        if ($path && file_exists(public_path(ltrim($path, '/')))) {
-            return asset($path);
-        }
-        return asset($imageFallbacks[$index % count($imageFallbacks)]);
-    };
-@endphp
+<section class="industrial-hero-banner">
+    <div class="hero-background" style="background-image: url('{{ $widgets['hero-content']->album[0] ?? '' }}');">
+    </div>
 
-<main class="karaoke-home">
-    @if (!empty($heroItems))
-        <section class="karaoke-hero">
-            <div class="karaoke-hero__slider uk-slidenav-position"
-                data-uk-slideshow="{animation:'fade', autoplay:true, autoplayInterval:5500}">
-                <ul class="uk-slideshow">
-                    @foreach ($heroItems as $item)
-                        @php
-                            $heroImage = $item['image'] ?? '';
-                            $heroUrl = $item['canonical'] ?? '#';
-                            $heroTarget = !empty($item['window']) ? '_blank' : '_self';
-                        @endphp
-                        <li>
-                            <div class="karaoke-hero__bg">
-                                @if ($heroImage)
-                                    <img class="karaoke-section-bg" src="{{ $heroImage }}"
-                                        alt="{{ $item['alt'] ?? ($item['name'] ?? '') }}">
-                                @endif
-                                <div class="karaoke-hero__overlay"></div>
-                                <div class="karaoke-shell">
-                                    <div class="karaoke-hero__content">
-                                        @if (!empty($item['name']))
-                                            <div class="karaoke-hero__eyebrow">{{ $item['name'] }}</div>
-                                        @endif
-                                        @if (!empty($item['alt']))
-                                            <h2 class="karaoke-hero__title">{{ $item['alt'] }}</h2>
-                                        @endif
-                                        @if (!empty($item['description']))
-                                            <div class="karaoke-hero__desc">{!! nl2br(e($item['description'])) !!}</div>
-                                        @endif
-                                        @if (!empty($heroActions))
-                                            <div class="karaoke-hero__actions">
-                                                @foreach ($heroActions as $action)
-                                                    @php
-                                                        $actionLabel = $action['label'] ?? '';
-                                                        $actionUrl = $action['url'] ?? $heroUrl;
-                                                    @endphp
-                                                    @if ($actionLabel)
-                                                        <a class="karaoke-btn" href="{{ $actionUrl }}"
-                                                            target="{{ $heroTarget }}">
-                                                            <span>{{ $actionLabel }}</span>
-                                                            <i class="fa fa-long-arrow-right"></i>
-                                                        </a>
-                                                    @endif
-                                                @endforeach
-                                            </div>
-                                        @endif
-                                    </div>
-                                </div>
+    <div class="container">
+        <div class="hero-content-wrapper">
+
+            <div class="hero-text-area">
+                @if (isset($widgets['hero-content']) && $widgets['hero-content']->object)
+                    @php
+                        $heroContent = $widgets['hero-content']->object->first();
+                        $heroLang = $heroContent->languages->first();
+                        $heroName = $heroLang->name ?? 'Giải pháp điều khiển & thiết bị công nghiệp';
+                        $heroDesc = $heroLang->description ?? '';
+                        $buttons = json_decode($heroContent->album ?? '[]', true);
+                        $titleParts = explode('&', $heroName, 2);
+                        $titlePart1 = $titleParts[0] ?? '';
+                        $titlePart2 = isset($titleParts[1]) ? trim($titleParts[1]) : '';
+                        $titlePart2Parts = explode('cho', $titlePart2, 2);
+                    @endphp
+                    <h1 class="hero-title">
+                        <span class="text-blue">{{ trim($titlePart1) }}&</span><br>
+                        <span class="text-orange highlight-underline">{{ trim($titlePart2Parts[0] ?? '') }}</span><br>
+                        <span class="text-blue sub-title">cho
+                            {{ trim($titlePart2Parts[1] ?? 'bán lẻ, phân phối và dự án') }}</span>
+                    </h1>
+
+                    <p class="hero-description">
+                        {!! nl2br($heroDesc) !!}
+                    </p>
+
+                    <div class="hero-actions">
+                        @if (!empty($buttons))
+                            @foreach ($buttons as $button)
+                                <a href="{{ $button['url'] ?? '#' }}"
+                                    class="btn {{ $loop->first ? 'btn-primary-blue' : 'btn-primary-orange' }}">
+                                    <i class="fa {{ $button['icon'] ?? 'fa-paper-plane' }}"></i>
+                                    {{ $button['label'] ?? '' }}
+                                </a>
+                            @endforeach
+                        @endif
+                    </div>
+
+                    @php
+                        $features = $widgets['hero-content']->object->skip(1)->take(3);
+                    @endphp
+                    <div class="hero-features">
+                        @foreach ($features as $index => $feature)
+                            @php $fLang = $feature->languages->first(); @endphp
+                            <div class="feature-item">
+                                <i class="fa {{ $feature->icon ?? 'fa-check-circle' }}"></i>
+                                <span>{!! $fLang->name ?? '' !!}</span>
                             </div>
-                        </li>
-                    @endforeach
-                </ul>
-                @if (count($heroItems) > 1)
-                    <ul class="uk-dotnav karaoke-hero__dots">
-                        @foreach ($heroItems as $key => $item)
-                            <li data-uk-slideshow-item="{{ $key }}"><a href="#"></a></li>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <div class="hero-image-area">
+                @if (isset($widgets['hero-content']) && !empty($widgets['hero-content']->album))
+                    <img src="{{ $widgets['hero-content']->album[0] ?? '' }}" alt="Thiết bị công nghiệp"
+                        class="products-img">
+                @endif
+            </div>
+
+            @if (isset($heroSidebar) && count($heroSidebar) > 0)
+                <div class="hero-category-card">
+                    <h3 class="card-title">Tìm nhanh danh mục</h3>
+                    <ul class="category-list">
+                        @foreach ($heroSidebar as $menu)
+                            <li><a href="{{ $menu->canonical ?? '#' }}"><i
+                                        class="{{ $menu->icon ?? 'fa fa-folder' }}"></i>
+                                    {{ $menu->name ?? '' }}</a></li>
                         @endforeach
                     </ul>
-                @endif
-            </div>
-            @if (!empty($heroStats))
-                <div class="karaoke-shell karaoke-hero__stats-wrap">
-                    <div class="karaoke-hero__stats">
-                        @foreach ($heroStats as $stat)
-                            <div class="karaoke-hero__stat">
-                                @if (!empty($stat['value']))
-                                    <strong>{{ $stat['value'] }}</strong>
-                                @endif
-                                @if (!empty($stat['label']))
-                                    <span>{{ $stat['label'] }}</span>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
+                    <a href="#" class="btn btn-full-blue">Xem tất cả danh mục</a>
                 </div>
             @endif
-        </section>
-    @endif
 
-    @if (!empty($introTitle) || !empty($introDescription) || !empty($introImages))
-        <section class="karaoke-intro">
-            <div class="karaoke-shell">
-                <div class="karaoke-intro__grid">
-                    @if (!empty($introImages))
-                        <div class="karaoke-intro__media">
-                            @foreach (array_slice($introImages, 0, 2) as $key => $image)
-                                <div class="karaoke-intro__image karaoke-intro__image--{{ $key + 1 }}">
-                                    <img src="{{ $image }}"
-                                        alt="{{ $introTitle }}"
-                                        loading="lazy">
-                                </div>
-                            @endforeach
+        </div>
+    </div>
+</section>
+
+<!-- Slider Section -->
+@if (isset($slides) && count($slides) > 0)
+    <section class="hero-slider">
+        <div class="slider-container">
+            <div class="slider-wrapper">
+                @foreach ($slides as $slide)
+                    <div class="slide" style="background-image: url('{{ $slide->background_image ?? '' }}');">
+                        <div class="slide-content">
+                            <h3>{{ $slide->title ?? '' }}</h3>
+                            <p>{{ $slide->description ?? '' }}</p>
                         </div>
-                    @endif
-                    <div class="karaoke-intro__content">
-                        @if (!empty($introTitle))
-                            <h2>{{ $introTitle }}</h2>
-                        @endif
-                        @if (!empty($introSubtitle))
-                            <div class="karaoke-intro__subtitle">{{ $introSubtitle }}</div>
-                        @endif
-                        @if (!empty($introDescription))
-                            <div class="karaoke-intro__body">{!! nl2br(e($introDescription)) !!}</div>
-                        @endif
-                        @if ($introFeatures->isNotEmpty())
-                            <div class="karaoke-intro__features">
-                                @foreach ($introFeatures as $feature)
-                                    <div class="karaoke-intro__feature">
-                                        @if (!empty($feature['icon']))
-                                            <span><i class="{{ $feature['icon'] }}"></i></span>
-                                        @endif
-                                        @if (!empty($feature['title']))
-                                            <strong>{{ $feature['title'] }}</strong>
-                                        @endif
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
-                        @if (!empty($introButtonLabel))
-                            <a class="karaoke-btn karaoke-btn--wide" href="{{ $introButtonLink ?: '#' }}">
-                                <span>{{ $introButtonLabel }}</span>
-                                <i class="fa fa-long-arrow-right"></i>
-                            </a>
-                        @endif
                     </div>
-                </div>
-                @if ($introServices->isNotEmpty())
-                    <div class="karaoke-intro__services">
-                        @foreach ($introServices as $service)
-                            <div class="karaoke-intro__service">
-                                @if (!empty($service['icon']))
-                                    <span><img src="{{ $service['icon'] }}" /></span>
-                                @endif
-                                @if (!empty($service['title']))
-                                    <strong>{{ $service['title'] }}</strong>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-        </section>
-    @endif
-
-    @if ($constructionWidget)
-        <section class="karaoke-card-section karaoke-card-section--construction">
-            @if (!empty($constructionBg))
-                <img class="karaoke-section-bg" src="{{ asset($constructionBg) }}"
-                    alt="{{ $constructionWidget->name ?? '' }}" loading="lazy">
-            @endif
-            <div class="karaoke-card-section__overlay"></div>
-            <div class="karaoke-shell">
-                @if (!empty($constructionWidget->name))
-                    <header class="karaoke-section-heading">
-                        <span></span>
-                        <h2>{{ $constructionWidget->name }}</h2>
-                        <span></span>
-                    </header>
-                @endif
-                @if ($constructionCards->isNotEmpty())
-                    <div class="karaoke-room-grid">
-                        @foreach ($constructionCards as $card)
-                            @php
-                                $cardTitle = $objectName($card);
-                                $cardImage = $card->image ?? '';
-                                $cardUrl = $objectUrl($card);
-                            @endphp
-                            <a class="karaoke-room-card" href="{{ $cardUrl }}" title="{{ $cardTitle }}">
-                                @if ($cardImage)
-                                    <img src="{{ $imageUrl($cardImage, $loop->index) }}" alt="{{ $cardTitle }}"
-                                        loading="lazy">
-                                @endif
-                                <span>{{ $cardTitle }}</span>
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-        </section>
-    @endif
-
-    @if ($productWidget)
-        <section class="karaoke-card-section karaoke-card-section--products">
-            <div class="karaoke-card-section__overlay"></div>
-            <div class="karaoke-shell">
-                @if (!empty($productWidget->name))
-                    <header class="karaoke-section-heading">
-                        <span></span>
-                        <h2>{{ $productWidget->name }}</h2>
-                        <span></span>
-                    </header>
-                @endif
-                @if ($productCards->isNotEmpty())
-                    <div class="karaoke-product-grid">
-                        @foreach ($productCards as $card)
-                            @php
-                                $cardTitle = $objectName($card);
-                                $cardImage = $card->image ?? '';
-                                $cardDescription = strip_tags($objectDescription($card));
-                                $cardUrl = $objectUrl($card);
-                                $cardLabel = $productCardLabel;
-                            @endphp
-                            <article class="karaoke-product-card">
-                                <a class="karaoke-product-card__image" href="{{ $cardUrl }}"
-                                    title="{{ $cardTitle }}">
-                                    @if ($cardImage)
-                                        <img src="{{ $imageUrl($cardImage, $loop->index) }}" alt="{{ $cardTitle }}"
-                                            loading="lazy">
-                                    @endif
-                                </a>
-                                <div class="karaoke-product-card__body">
-                                    @if ($cardTitle)
-                                        <h3><a href="{{ $cardUrl }}"
-                                                title="{{ $cardTitle }}">{{ $cardTitle }}</a></h3>
-                                    @endif
-                                    @if ($cardDescription)
-                                        <p>{{ $cardDescription }}</p>
-                                    @endif
-                                    @if ($cardLabel)
-                                        <a class="karaoke-product-card__link"
-                                            href="{{ $cardUrl }}">{{ $cardLabel }}</a>
-                                    @endif
-                                </div>
-                            </article>
-                        @endforeach
-                    </div>
-                @endif
-                @if (!empty($productActionLabel))
-                    <div class="karaoke-section-action">
-                        <a class="karaoke-btn karaoke-btn--wide" href="{{ $productActionUrl ?: '#' }}">
-                            <span>{{ $productActionLabel }}</span>
-                            <i class="fa fa-long-arrow-right"></i>
-                        </a>
-                    </div>
-                @endif
-            </div>
-        </section>
-    @endif
-
-    @if (!empty($slides['home-banner']['item']))
-        <section class="home-banner-section">
-            @foreach ($slides['home-banner']['item'] as $slide)
-                <div class="banner-item">
-                    <a href="{{ $slide['url'] ?? '#' }}" target="{{ $slide['target'] ?? '_self' }}">
-                        <img src="{{ asset($slide['image']) }}" alt="{{ $slide['title'] ?? 'Banner' }}"
-                            loading="lazy">
-                    </a>
-                </div>
-            @endforeach
-        </section>
-    @endif
-    @php
-        $homeDesigns1 = $widgets['home-designs-1'] ?? null;
-        $homeDesigns2 = $widgets['home-designs-2'] ?? null;
-        $homeNews1 = $widgets['home-news-1'] ?? null;
-        $homeNews2 = $widgets['home-news-2'] ?? null;
-        $homeNews3 = $widgets['home-news-3'] ?? null;
-
-        $designsTabs = [
-            [
-                'key' => 'tab1',
-                'label' => $homeDesigns1->name ?? 'Thiết kế karaoke',
-                'active' => true,
-                'widget' => $homeDesigns1,
-            ],
-            [
-                'key' => 'tab2',
-                'label' => $homeDesigns2->name ?? 'Tư vấn thiết kế',
-                'active' => false,
-                'widget' => $homeDesigns2,
-            ],
-        ];
-        $designActionLabel = $homeDesigns1->short_code ?? 'Xem thêm';
-        $designActionUrl = $homeDesigns1->note ?? '#';
-    @endphp
-    @if ($homeDesigns1 || $homeDesigns2)
-        <section class="home-designs">
-            <div class="karaoke-shell">
-                <div class="tabs">
-                    @foreach ($designsTabs as $tab)
-                        @if ($tab['widget'])
-                            <button class="tab {{ $tab['active'] ? 'active' : '' }}" type="button"
-                                data-home-design-tab="{{ $tab['key'] }}">{{ $tab['label'] }}</button>
-                        @endif
-                    @endforeach
-                </div>
-
-                @foreach ($designsTabs as $tab)
-                    @if ($tab['widget'])
-                        @php
-                            $widget = $tab['widget'];
-                            $desc = is_string($widget->description)
-                                ? json_decode($widget->description, true)
-                                : $widget->description ?? [];
-                            $desc = $desc[$languageId] ?? ($desc['1'] ?? $desc);
-                            $limit = is_numeric($desc) ? (int) $desc : ($desc['limit'] ?? 6);
-
-                            $tabCards = collect();
-                            if ($widget->model === 'PostCatalogue') {
-                                $tabCards = collect($widget->object ?? [])->flatMap(fn($c) => collect($c->posts ?? []));
-                            } elseif ($widget->model === 'Post') {
-                                $tabCards = collect($widget->object ?? []);
-                            }
-                            $tabCards = $tabCards->take($limit);
-                        @endphp
-                        <div class="grid home-designs__panel {{ $tab['active'] ? 'active' : '' }}"
-                            data-home-design-panel="{{ $tab['key'] }}">
-                            @foreach ($tabCards as $card)
-                                @php
-                                    $cardTitle = $objectName($card);
-                                    $cardDescription = strip_tags($objectDescription($card));
-                                    $cardUrl = $objectUrl($card);
-                                @endphp
-                                <div class="card">
-                                    <div class="image-wrapper">
-                                        <a href="{{ $cardUrl }}">
-                                            <img src="{{ $imageUrl($card->image ?? '', $loop->index) }}"
-                                                alt="{{ $cardTitle }}" loading="lazy">
-                                        </a>
-                                    </div>
-                                    <div class="title">{{ $cardTitle }}</div>
-                                    <div class="description">{{ Str::limit($cardDescription, 120) }}</div>
-                                </div>
-                            @endforeach
-                        </div>
-                    @endif
                 @endforeach
-
-                <div class="action">
-                    <a href="{{ $designActionUrl ?: '#' }}" class="btn-more">{{ $designActionLabel ?: 'Xem thêm' }} <i class="fa fa-long-arrow-right"></i></a>
-                </div>
             </div>
-        </section>
-    @endif
+            <div class="slider-nav">
+                <button class="slider-prev">&larr;</button>
+                <button class="slider-next">&rarr;</button>
+            </div>
+            <div class="slider-pagination"></div>
+        </div>
+    </section>
+@endif
 
-    @php
-        $newsCols = [$homeNews1, $homeNews2, $homeNews3];
-        $newsCols = array_filter($newsCols);
-    @endphp
+<section class="customer-type">
+    <div class="customer-type__container">
+        @if (isset($widgets['customer-types']) && $widgets['customer-types']->object)
+            @foreach ($widgets['customer-types']->object as $index => $customerType)
+                @php
+                    $link = json_decode($customerType->album ?? '{}', true);
+                    $isActive = $index === 1;
+                    $ctLang = $customerType->languages->first();
+                    $customerTypeName = $ctLang->name ?? '';
+                    $customerTypeDesc = $ctLang->description ?? '';
+                @endphp
+                <a href="{{ $link['link'] ?? '#' }}"
+                    class="customer-type__item {{ $isActive ? 'customer-type__item--active' : '' }}">
+                    <div class="customer-type__icon">
+                        <i class="fa {{ $customerType->icon ?? 'fa-star' }}"></i>
+                    </div>
 
-    @if (!empty($newsCols))
-        <section class="home-news">
-            <div class="karaoke-shell">
-                <header class="karaoke-section-heading">
-                    <span></span>
-                    <h2>Tin tức - Kinh nghiệm - Hỏi đáp</h2>
-                    <span></span>
-                </header>
+                    <div class="customer-type__content">
+                        <h3>{{ $customerTypeName }}</h3>
+                        <p>{!! nl2br($customerTypeDesc) !!}</p>
 
-                <div class="grid">
-                    @foreach ($newsCols as $widget)
-                        @php
-                            $desc = is_string($widget->description)
-                                ? json_decode($widget->description, true)
-                                : $widget->description ?? [];
-                            $desc = $desc[$languageId] ?? ($desc['1'] ?? $desc);
-                            $limit = is_numeric($desc) ? (int) $desc : ($desc['limit'] ?? 7);
+                        <span class="customer-type__link">
+                            {{ $index === 0 ? 'Mua Ngay' : ($index === 1 ? 'Trở Thành Đối Tác' : 'Tìm Giải Pháp') }}
+                            <i class="fa fa-arrow-right"></i>
+                        </span>
+                    </div>
+                </a>
+            @endforeach
+        @endif
+    </div>
+</section>
 
-                            $posts = collect();
-                            if ($widget->model === 'PostCatalogue') {
-                                $posts = collect($widget->object ?? [])->flatMap(fn($c) => collect($c->posts ?? []));
-                            } elseif ($widget->model === 'Post') {
-                                $posts = collect($widget->object ?? []);
-                            }
-                            $posts = $posts->take($limit);
+<section class="product-category">
+    <div class="uk-container uk-container-center">
+        <div class="product-category__heading">
+            <h2 class="product-category__title">
+                {{ $widgets['product-categories']->name ?? 'Danh Mục Sản Phẩm' }}
+            </h2>
 
-                            $feature = $posts->first();
-                            $listPosts = $posts->slice(1)->take(max($limit - 1, 0));
-                            $featureTitle = $feature ? $objectName($feature) : '';
-                            $featureUrl = $feature ? $objectUrl($feature) : '#';
-                        @endphp
-                        <div class="column">
-                            <div class="col-header">{{ $widget->name }}</div>
-                            @if ($feature)
-                                <div class="image-wrapper with-corners">
-                                    <a href="{{ $featureUrl }}">
-                                        <img src="{{ $imageUrl($feature->image ?? '', $loop->index) }}"
-                                            alt="{{ $featureTitle }}" loading="lazy">
-                                    </a>
-                                </div>
-                                <div class="card-body">
-                                    <a class="card-title" href="{{ $featureUrl }}">{{ $featureTitle }}</a>
-                                    @if ($listPosts->isNotEmpty())
-                                        <ul class="news-list">
-                                            @foreach ($listPosts as $listObject)
-                                                <li><a
-                                                        href="{{ $objectUrl($listObject) }}">{{ $objectName($listObject) }}</a>
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    @endif
-                                </div>
-                            @endif
+            <a href="#" class="product-category__view-all">
+                Xem Tất Cả Danh Mục
+                <i class="fa fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="product-category__grid">
+            @if (isset($widgets['product-categories']) && $widgets['product-categories']->object)
+                @foreach ($widgets['product-categories']->object as $productCat)
+                    @php
+                        $catImages = json_decode($productCat->album ?? '{}', true);
+                        $icon = $catImages['icon'] ?? 'images/icon-default.png';
+                        $productImage = $catImages['product'] ?? 'images/product-default.png';
+                        $pcLang = $productCat->languages->first();
+                    @endphp
+                    <a href="{{ $pcLang->canonical ?? '#' }}" class="product-category__card">
+                        <div class="product-category__icon">
+                            <img src="{{ asset($icon) }}" alt="{{ $pcLang->name ?? '' }}">
+                        </div>
+
+                        <h3>
+                            {{ $pcLang->name ?? '' }}
+                        </h3>
+
+                        <p>
+                            {{ $pcLang->description ?? '' }}
+                        </p>
+
+                        <div class="product-category__image">
+                            <img src="{{ asset($productImage) }}" alt="">
+                        </div>
+                    </a>
+                @endforeach
+            @endif
+        </div>
+    </div>
+</section>
+
+<section class="solutions-section">
+    <div class="uk-container uk-container-center">
+
+        <div class="solutions-header">
+            <h2 class="title">{{ $widgets['solutions']->name ?? 'Giải Pháp & Lĩnh Vực' }}</h2>
+            <a href="#" class="view-all">Xem Tất Cả Danh Mục &rarr;</a>
+        </div>
+
+        <div class="solutions-grid">
+            @if (isset($widgets['solutions']) && $widgets['solutions']->object)
+                @foreach ($widgets['solutions']->object as $solution)
+                    @php $sLang = $solution->languages->first(); @endphp
+                    <a href="#" class="solution-card">
+                        <img src="{{ $solution->icon ?? 'path/to/default-icon.svg' }}" alt="{{ $sLang->name ?? '' }}"
+                            class="icon">
+                        <h3 class="name">{{ $sLang->name ?? '' }}</h3>
+                    </a>
+                @endforeach
+            @endif
+        </div>
+    </div>
+</section>
+
+<section class="products-section">
+    <div class="uk-container uk-container-center">
+        <div class="products-header">
+            <h2 class="title">{{ $widgets['featured-products']->name ?? 'Sản Phẩm Nổi Bật' }}</h2>
+            <a href="#" class="view-all">Xem Tất Cả Danh Mục &rarr;</a>
+        </div>
+
+        <div class="products-carousel">
+            <button class="nav-btn prev">&larr;</button>
+
+            <div class="products-grid">
+                @if (isset($widgets['featured-products']) && $widgets['featured-products']->object)
+                    @foreach ($widgets['featured-products']->object as $product)
+                        @php $pLang = $product->languages->first(); @endphp
+                        <div class="product-card">
+                            <img src="{{ $product->image ?? 'path/to/product.png' }}" alt="{{ $pLang->name ?? '' }}"
+                                class="product-img">
+                            <h3 class="product-title">{{ $pLang->name ?? '' }}</h3>
+                            <ul class="product-features">
+                                @if (!empty($pLang->description))
+                                    @foreach (explode("\n", $pLang->description) as $feature)
+                                        <li>{{ trim($feature) }}</li>
+                                    @endforeach
+                                @endif
+                            </ul>
+                            <div class="card-actions">
+                                <a href="{{ $pLang->canonical ?? '#' }}" class="btn-detail">Xem chi
+                                    tiết</a>
+                                <a href="#contact" class="btn-contact">Liên hệ</a>
+                            </div>
                         </div>
                     @endforeach
+                @endif
+            </div>
+
+            <button class="nav-btn next">&rarr;</button>
+        </div>
+    </div>
+</section>
+
+<section class="services-section">
+    <div class="uk-container uk-container-center">
+        <h2 class="section-title">{{ $widgets['services']->name ?? 'Dịch Vụ & Tư Vấn' }}</h2>
+        <div class="services-grid">
+            @if (isset($widgets['services']) && $widgets['services']->object)
+                @foreach ($widgets['services']->object as $service)
+                    @php $sLang = $service->languages->first(); @endphp
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa {{ $service->icon ?? 'fa-cog' }}"></i></div>
+                        <div class="service-text">{!! nl2br($sLang->name ?? '') !!}</div>
+                    </div>
+                @endforeach
+            @endif
+        </div>
+    </div>
+</section>
+
+<section class="contact-section">
+    <div class="uk-container uk-container-center">
+        <div class="contact-wrapper">
+            <div class="contact-info">
+                <h2>Liên Hệ Tư Vấn & Báo Giá</h2>
+                <p>Lisatech luôn sẵn sàng đồng hành cùng bạn!</p>
+                <ul class="check-list">
+                    <li><i class="fa fa-check"></i> Tư vấn giải pháp phù hợp</li>
+                    <li><i class="fa fa-check"></i> Báo giá nhanh chóng</li>
+                    <li><i class="fa fa-check"></i> Hỗ trợ kỹ thuật tận tâm</li>
+                </ul>
+                <div class="contact-methods">
+                    <div class="method-item">
+                        <div class="icon-circle"><i class="fa fa-phone"></i></div>
+                        <div class="method-text">
+                            <span>Hotline:</span>
+                            <strong>{{ $system['homepage_phone'] ?? '024 7309 9997' }}</strong>
+                        </div>
+                    </div>
+                    <div class="method-item">
+                        <div class="icon-circle icon-zalo">Zalo</div>
+                        <div class="method-text">
+                            <strong>Chat Zalo ngay!</strong>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </section>
-    @endif
-</main>
+
+            <form class="contact-form" action="#" method="POST">
+                @csrf
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Họ và tên*</label>
+                        <input type="text" name="name" placeholder="Vui lòng nhập họ tên" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Số điện thoại*</label>
+                        <input type="tel" name="phone" placeholder="Vui lòng nhập số điện thoại" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Email*</label>
+                    <input type="email" name="email" placeholder="Vui lòng nhập email" required>
+                </div>
+                <div class="form-group">
+                    <label>Nội dung*</label>
+                    <textarea name="message" placeholder="Yêu cầu / nội dung cần tư vấn" rows="4" required></textarea>
+                </div>
+                <button type="submit" class="btn-submit">Gửi Yêu Cầu</button>
+                <p class="form-note">Phản hồi trong vòng 15 phút!</p>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="why-lisatech">
+    <div class="uk-container uk-container-center">
+        <h2 class="section-title">{{ $widgets['why-lisatech']->name ?? 'Vì Sao Chọn Lisatech?' }}</h2>
+        <div class="why-grid">
+            @if (isset($widgets['why-lisatech']) && $widgets['why-lisatech']->object)
+                @foreach ($widgets['why-lisatech']->object as $reason)
+                    @php $rLang = $reason->languages->first(); @endphp
+                    <div class="why-item">
+                        <i class="fa {{ $reason->icon ?? 'fa-star' }}"></i>
+                        <p>{!! nl2br($rLang->name ?? '') !!}</p>
+                    </div>
+                @endforeach
+            @endif
+        </div>
+    </div>
+</section>
+
+<section class="news-section">
+    <div class="uk-container uk-container-center">
+        <div class="news-section__header">
+            <h2 class="news-section__title">
+                {{ $widgets['news']->name ?? 'Tin Tức & Insights' }}
+            </h2>
+
+            <a href="{{ route('post.index') }}" class="news-section__view-all">
+                Xem Tất Bài Viết
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            </a>
+        </div>
+
+        <div class="news-grid">
+            @if (isset($widgets['news']) && $widgets['news']->object)
+                @foreach ($widgets['news']->object as $news)
+                    @php $nLang = $news->languages->first(); @endphp
+                    <article class="news-card">
+                        <div class="news-card__content">
+                            <span class="news-card__category">
+                                {{ $nLang->description ?? 'Tin tức' }}
+                            </span>
+
+                            <h3 class="news-card__title">
+                                {{ $nLang->name ?? '' }}
+                            </h3>
+
+                            <div class="news-card__footer">
+                                <span class="news-card__date">
+                                    {{ isset($news->updated_at) ? date('d/m/Y', strtotime($news->updated_at)) : date('d/m/Y') }}
+                                </span>
+
+                                <a href="{{ $nLang->canonical ?? '#' }}" class="news-card__more">
+                                    Đọc Thêm
+                                    <svg viewBox="0 0 24 24" fill="none">
+                                        <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor"
+                                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="news-card__image">
+                            <img src="{{ $news->image ?? 'https://picsum.photos/600/380' }}"
+                                alt="{{ $nLang->name ?? '' }}">
+                        </div>
+                    </article>
+                @endforeach
+            @endif
+        </div>
+    </div>
+</section>

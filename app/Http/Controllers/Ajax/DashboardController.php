@@ -110,14 +110,90 @@ class DashboardController extends Controller
 
     public function findModelObject(Request $request){
         $get = $request->input();
-        $alias = Str::snake($get['model']).'_language';
-        // dd($alias);
-        $class = loadClass($get['model']);
-        $object = $class->findWidgetItem([
-            ['name','LIKE', '%'.$get['keyword'].'%'],
-        ], $this->language, $alias);
-        // dd($object);
-        return response()->json($object); 
+        $model = $get['model'] ?? '';
+        $keyword = $get['keyword'] ?? '';
+
+        if (empty($model) || empty($keyword)) {
+            return response()->json([]);
+        }
+
+        try {
+            $alias = Str::snake($model) . '_language';
+            $class = loadClass($model);
+
+            if (!$class) {
+                return response()->json($this->findWidgetItemByQuery($model, $keyword, $this->language, $alias));
+            }
+
+            try {
+                $object = $class->findWidgetItem([
+                    ['name', 'LIKE', '%' . $keyword . '%'],
+                ], $this->language, $alias);
+
+                if ($object && $object->count()) {
+                    return response()->json($object);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('findWidgetItem failed, fallback query: ' . $e->getMessage());
+            }
+
+            return response()->json($this->findWidgetItemByQuery($model, $keyword, $this->language, $alias));
+        } catch (\Throwable $e) {
+            Log::error('findModelObject error: ' . $e->getMessage());
+            return response()->json([]);
+        }
+    }
+
+    private function findWidgetItemByQuery(string $model, string $keyword, int $languageId, string $alias): Collection
+    {
+        $table = Str::snake($model) . 's';
+        $languageTable = $alias;
+
+        $publishColumn = SchemaCache::hasColumn($table, 'publish') ? 'publish' : 'pubish';
+
+        $query = DB::table($table . ' as o')
+            ->join($languageTable . ' as ol', function ($join) use ($table, $model, $languageId) {
+                $join->on('ol.' . $model . '_id', '=', 'o.id')
+                    ->where('ol.language_id', '=', $languageId);
+            })
+            ->where('o.' . $publishColumn, 2)
+            ->where('o.deleted_at', null)
+            ->where('ol.name', 'LIKE', '%' . $keyword . '%')
+            ->select([
+                'o.id',
+                'o.image',
+                'o.icon',
+                'o.album',
+                'o.order',
+                'ol.name',
+                'ol.canonical',
+                'ol.description',
+                'ol.meta_title',
+                'ol.meta_keyword',
+                'ol.meta_description',
+                'ol.content',
+            ])
+            ->orderBy('o.order', 'DESC')
+            ->limit(20)
+            ->get();
+
+        return $query->map(function ($item) use ($model) {
+            $item->languages = collect([(object) [
+                'name' => $item->name,
+                'canonical' => $item->canonical,
+                'description' => $item->description,
+                'meta_title' => $item->meta_title,
+                'meta_description' => $item->meta_description,
+                'content' => $item->content,
+                'pivot' => (object) [
+                    'name' => $item->name,
+                    'canonical' => $item->canonical,
+                    'description' => $item->description,
+                    'language_id' => 1,
+                ],
+            ]]);
+            return $item;
+        });
     }
 
     public function findPromotionObject(Request $request){

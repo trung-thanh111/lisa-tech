@@ -16,7 +16,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             UserSeeder::class,
-            KaraokeHomepageSeeder::class,
+            SystemSeeder::class,
+            MenuSeeder::class,
+            HomepageSeeder::class,
         ]);
     }
 }

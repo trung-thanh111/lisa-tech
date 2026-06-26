@@ -82,7 +82,8 @@ class WidgetController extends Controller
             'flag' => true,
             'relation' => [
                 'languages' => function($query) use ($language) {
-                    $query->where('language_id',  $language);
+                    $query->where('language_id',  $language)
+                        ->select('language_id', 'name', 'canonical', 'description', 'meta_title', 'meta_keyword', 'meta_description', 'content');
                 }
             ],
             'orderBy' => ['id', 'desc'],

@@ -21,7 +21,6 @@ class BaseRepository
     ){
         $this->model = $model;
     }
-
     public function pagination(
         array $column = ['*'], 
         array $condition = [], 
@@ -134,7 +133,7 @@ class BaseRepository
         if(isset($param['whereIn'])){
             $query->whereIn($param['whereInField'], $param['whereIn']);
         }
-        
+
         $query->with($relation);
         $query->withCount($withCount);
         $query->orderBy($orderBy[0], $orderBy[1]);
@@ -179,7 +178,7 @@ class BaseRepository
     //             FROM $table
     //             WHERE id IN (?)
     //             UNION ALL 
-    //             SELECT c.id, c.parent_id, c.deleted_at
+    //             SELECT c.id, c.parent_id, deleted_at
     //             FROM $table as c
     //             JOIN category_tree as ct ON ct.id = c.parent_id
     //         )
@@ -217,102 +216,50 @@ class BaseRepository
     
         // Convert kết quả về format giống với query cũ
         return array_map(function($id) {
-            return (object)['id' => $id];
-        }, array_unique($results));
+            return ['id' => $id];
+        }, $results);
     }
 
+    // public function recursiveCategory(string $parameter = '', $table = ''){
+    //     $table = $table.'_catalogues';
+    //     $query = "
+    //         WITH RECURSIVE category_tree AS (
+    //             SELECT id, parent_id, deleted_at
+    //             FROM $table
+    //             WHERE id IN (?)
+    //             UNION ALL 
+    //             SELECT c.id, c.parent_id, deleted_at
+    //             FROM $table as c
+    //             JOIN category_tree as ct ON ct.id = c.parent_id
+    //         )
+    //         SELECT id FROM category_tree WHERE deleted_at IS NULL
+    //     ";
+    //      // Use parameter binding to prevent SQL injection
+    //     $results = DB::select($query, [$parameter]);
+    //     return $results;
+    // }
 
-    public function findObjectByCategoryIds($catIds, $model, $language){
-        $query = $this->model->newQuery();
-        $this->model->select(
-                $model.'s.*',
-            )
-            ->where(
-                [config('apps.general.defaultPublish')]
-            )
-            ->with('languages', function($query) use ($language){
-                $query->where('language_id', $language);
-            })
-            ->with($model.'_catalogues', function($query) use ($language){
-                $query->with('languages', function($query) use ($language){
-                    $query->where('language_id', $language);
-                });
-            });
+    // public function recursiveCategory(string $parameter = '', $table = ''){
+    //     $table = $table.'_catalogues';
+    //     $query = "
+    //         WITH RECURSIVE category_tree AS (
+    //             SELECT id, parent_id, deleted_at
+    //             FROM $table
+    //             WHERE id IN (?)
+    //             UNION ALL 
+    //             SELECT c.id, c.parent_id, deleted_at
+    //             FROM $table as c
+    //             JOIN category_tree as ct ON ct.id = c.parent_id
+    //         )
+    //         SELECT id FROM category_tree WHERE deleted_at IS NULL
+    //     ";
+    //      // Use parameter binding to prevent SQL injection
+    //     $results = DB::select($query, [$parameter]);
+    //     return $results;
+    // }
 
-            if($model === 'product'){
-                $query->with('product_variants');
-            }
-
-            return $query->join($model.'_catalogue_'.$model.' as tb2', 'tb2.'.$model.'_id', '=', $model.'s.id')
-            ->whereIn('tb2.'.$model.'_catalogue_id', $catIds)
-            ->orderBy($model.'s.'.$model.'_catalogue_id', 'desc')
-            ->limit(10)
-            ->get();
-    }
-
-    public function breadcrumb($model, $language){
-        return $this->findByCondition([
-            ['lft', '<=', $model->lft],
-            ['rgt', '>=', $model->rgt],
-            config('apps.general.defaultPublish')
-        ], true, [
-            'languages' => function($query) use ($language){
-                $query->where('language_id', $language);
-            }
-        ], ['lft', 'asc']);
-    }
-
-    public function searchInformation(array $conditions = [])
-    { 
-        $query = $this->model->newQuery();
-        foreach ($conditions as $condition) {
-            $query->{$condition[3] ?? 'where'}($condition[0], $condition[1], $condition[2]);
-        }
-        return $query->get();
-    }
-
-
-    public function getFillable(){
-        return $this->model->getFillable();
-    }
-
-    public function getRelation(){
-        return $this->model->getRelationable() ?? [];
-    }
-
-    private function normalizeColumn(string $column): string
-    {
-        $table = $this->model->getTable();
-        if ($column === 'publish' && !SchemaCache::hasColumn($table, 'publish') && SchemaCache::hasColumn($table, 'pubish')) {
-            return 'pubish';
-        }
-        if ($column === 'parent_id' && !SchemaCache::hasColumn($table, 'parent_id') && SchemaCache::hasColumn($table, 'parentid')) {
-            return 'parentid';
-        }
+    public function normalizeColumn($column){
+        $column = str_replace('`', '', $column);
         return $column;
     }
-
-    public function customPagination(array $specs = []){
-        return $this->model
-        ->keyword($specs['filter']['keyword'])
-        ->simpleFilter($specs['filter']['simple'])
-        ->dateFilter($specs['filter']['date'] ?? [])
-        ->complexFilter($specs['filter']['complex'] ?? [])
-        ->catalogueFilter($specs['filter']['relation'] ?? [])
-        ->with($specs['with'])
-        ->take($specs['take'])
-        ->orderBy($specs['sort'][0], $specs['sort'][1])
-        ->when(
-            $specs['type'],
-            fn($q) => $q->get(),
-            fn($q) => isset($specs['path'])
-            ? $q->paginate($specs['perpage'])
-                ->withQueryString()
-                ->withPath(env('APP_URL').$specs['path'])
-            : $q->paginate($specs['perpage'])
-            // fn($q) => $q->toSql()
-        );
-    }
-
 }
-
